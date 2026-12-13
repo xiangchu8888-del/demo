@@ -1,0 +1,61 @@
+name: Build and deploy Wanwu Repair Shop Demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scrap-empire/**"
+      - ".github/workflows/deploy-scrap-empire.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wanwu-repair-shop-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public preview mirror
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_VERSION="4.7.2"
+          RELEASE="4.7.2-stable"
+          TMP="$(mktemp -d)"
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/$RELEASE/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip" -o "$TMP/godot.zip"
+          unzip -q "$TMP/godot.zip" -d "$TMP"
+          sudo install -m 0755 "$TMP/Godot_v$GODOT_VERSION-stable_linux.x86_64" /usr/local/bin/godot
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/$RELEASE/Godot_v$GODOT_VERSION-stable_export_templates.tpz" -o "$TMP/templates.tpz"
+          mkdir -p "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+          unzip -q "$TMP/templates.tpz" -d "$TMP/templates"
+          cp -a "$TMP/templates/templates/." "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/"
+          godot --version
+
+      - name: Install Simplified Chinese font
+        run: |
+          mkdir -p scrap-empire/fonts
+          curl -fL --retry 3 "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf" -o scrap-empire/fonts/NotoSansCJKsc-Regular.otf
+          test -s scrap-empire/fonts/NotoSansCJKsc-Regular.otf
+
+      - name: Import and export Godot Web build
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path scrap-empire --import
+          godot --headless --path scrap-empire --export-release "Web" scrap-empire/index.html
+          test -s scrap-empire/index.html
+          ls -lh scrap-empire/index*
+
+      - name: Commit exported playable build
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Build Wanwu Repair Shop playable web demo"
+          file_pattern: "scrap-empire/*"
