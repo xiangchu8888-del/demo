@@ -1,4 +1,4 @@
-name: Build and deploy Wanwu Repair Shop Demo
+name: Validate public web-only Pages payload
 
 on:
   push:
@@ -9,84 +9,26 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: wanwu-repair-shop-pages
-  cancel-in-progress: true
+  contents: read
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout public preview mirror
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install Godot 4.7.2
+      - uses: actions/checkout@v4
+      - name: Verify required Godot Web runtime files
         shell: bash
         run: |
           set -euo pipefail
-          GODOT_VERSION="4.7.2"
-          RELEASE="4.7.2-stable"
-          TMP="$(mktemp -d)"
-          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/$RELEASE/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip" -o "$TMP/godot.zip"
-          unzip -q "$TMP/godot.zip" -d "$TMP"
-          sudo install -m 0755 "$TMP/Godot_v$GODOT_VERSION-stable_linux.x86_64" /usr/local/bin/godot
-          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/$RELEASE/Godot_v$GODOT_VERSION-stable_export_templates.tpz" -o "$TMP/templates.tpz"
-          mkdir -p "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
-          unzip -q "$TMP/templates.tpz" -d "$TMP/templates"
-          cp -a "$TMP/templates/templates/." "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/"
-          godot --version
-
-      - name: Install Simplified Chinese font
-        run: |
-          mkdir -p scrap-empire/fonts
-          curl -fL --retry 3 "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf" -o scrap-empire/fonts/NotoSansCJKsc-Regular.otf
-          test -s scrap-empire/fonts/NotoSansCJKsc-Regular.otf
-
-      - name: Import and export Godot Web build
+          for file in index.html index.js index.pck index.wasm index.png index.audio.worklet.js index.audio.position.worklet.js; do
+            test -s "scrap-empire/$file" || { echo "::error::Missing browser runtime file: $file"; exit 1; }
+          done
+      - name: Reject raw Godot source and project files in public preview
+        shell: bash
         run: |
           set -euo pipefail
-          godot --headless --editor --path scrap-empire --import
-          godot --headless --path scrap-empire --export-release "Web" "$GITHUB_WORKSPACE/scrap-empire/index.html"
-          test -s scrap-empire/index.html
-          ls -lh scrap-empire/index*
-
-      - name: Browser interaction test and real screenshots
-        working-directory: scrap-empire
-        run: |
-          npm init -y
-          npm install --no-save playwright sharp
-          npx playwright install --with-deps chromium
-          node tests/web_smoke.cjs
-
-      - name: Upload real browser screenshots and test report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: wanwu-repair-shop-browser-evidence
-          path: scrap-empire/evidence/
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Remove Godot editor cache from public site
-        run: git rm -r --cached scrap-empire/.godot || true
-
-      - name: Commit exported playable build
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f scrap-empire/index* scrap-empire/fonts/NotoSansCJKsc-Regular.otf
-          git add -u scrap-empire/.godot || true
-          if git diff --cached --quiet; then
-            echo "No exported changes to commit."
-            exit 0
+          if find scrap-empire -type f | grep -E '\.(gd|gdshader|tscn|uid|import)$|(^|/)(project\.godot|export_presets\.cfg)$|(^|/)tests/'; then
+            echo "::error::Raw Godot project/source files must remain in the private repository."
+            exit 1
           fi
-          git commit -m "Build Wanwu Repair Shop playable web demo"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          echo "Public payload contains browser runtime files only."

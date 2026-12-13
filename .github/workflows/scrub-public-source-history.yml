@@ -1,0 +1,50 @@
+name: Scrub previously exposed Godot source from public Git history
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/scrub-public-source-history.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-source-history-scrub
+  cancel-in-progress: false
+
+jobs:
+  scrub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout all public history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Install git-filter-repo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-filter-repo
+
+      - name: Remove all non-runtime game project files from every reachable main commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git filter-repo --force --path-regex '^scrap-empire/(index\.html|index\.js|index\.pck|index\.wasm|index\.png|index\.audio\.worklet\.js|index\.audio\.position\.worklet\.js)$' --invert-paths
+          if find scrap-empire -type f | grep -E '\.(gd|gdshader|tscn|uid|import)$|(^|/)(project\.godot|export_presets\.cfg)$|(^|/)tests/'; then
+            echo "::error::Source files remain after history rewrite."
+            exit 1
+          fi
+
+      - name: Force-push sanitized history
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git remote remove origin || true
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin HEAD:main

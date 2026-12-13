@@ -6,6 +6,8 @@ on:
     paths:
       - "scrap-empire/index*"
       - ".github/workflows/verify-live-pages.yml"
+      - ".github/workflows/scrub-public-source-history.yml"
+      - "README.md"
   workflow_dispatch:
     inputs:
       game_url:

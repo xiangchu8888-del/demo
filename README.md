@@ -1,18 +1,16 @@
-# REACT — 反应力挑战
+# 《万物修理铺》公开试玩
 
-## 《万物修理铺》Demo
+[**打开浏览器试玩**](https://xiangchu8888-del.github.io/demo/scrap-empire/)
 
-[打开《万物修理铺》试玩版](https://xiangchu8888-del.github.io/demo/scrap-empire/)
+Godot 4.7.2 Web 导出版本。此仓库只提供浏览器运行所需的导出成品和 Pages 体验入口，不提供原始 Godot 工程源码。
 
-此为 Godot 4.7.2 Web 导出的公开试玩镜像。游戏代码与资源随试玩镜像公开；原始完整 PC 工程仍保留在独立私有仓库。试玩版用于快速体验，不代表最终 Steam 品质验收。
+## 仓库边界
 
-一个纯 HTML / CSS / JavaScript 的极简网页小游戏。
+- 完整游戏源码、场景、着色器、原始资源、开发记录和桌面工程保存在私有仓库 `xiangchu8888-del/SCRAP-EMPIRE`。
+- 本仓库的 `scrap-empire/` 只保留浏览器运行必需的导出文件。
+- Web 成品由私有主仓库的受控构建流程生成，再发布到这里。
+- 本试玩入口不是正式发行页面，也不代表 Steam 品质最终验收。
 
-## 本地运行
-直接用浏览器打开 `index.html` 即可，无需安装依赖或启动后端。
+## 体验地址
 
-## 发布到 GitHub Pages
-1. 将 `index.html` 放到仓库根目录。
-2. 打开仓库 Settings → Pages。
-3. 在 Build and deployment 中选择 Deploy from a branch。
-4. 选择 `main` 分支和 `/ (root)`，保存。
+https://xiangchu8888-del.github.io/demo/scrap-empire/
