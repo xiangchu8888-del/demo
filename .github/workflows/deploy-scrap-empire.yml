@@ -58,7 +58,18 @@ jobs:
         run: git rm -r --cached scrap-empire/.godot || true
 
       - name: Commit exported playable build
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "Build Wanwu Repair Shop playable web demo"
-          file_pattern: "scrap-empire/index* scrap-empire/fonts/NotoSansCJKsc-Regular.otf"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f scrap-empire/index* scrap-empire/fonts/NotoSansCJKsc-Regular.otf
+          git add -u scrap-empire/.godot || true
+          if git diff --cached --quiet; then
+            echo "No exported changes to commit."
+            exit 0
+          fi
+          git commit -m "Build Wanwu Repair Shop playable web demo"
+          git pull --rebase origin main
+          git push origin HEAD:main
