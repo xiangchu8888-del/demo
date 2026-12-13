@@ -29,12 +29,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git-filter-repo
 
-      - name: Remove all non-runtime game project files from every reachable main commit
+      - name: Keep only public site metadata and exported runtime files in every reachable main commit
         shell: bash
         run: |
           set -euo pipefail
-          git filter-repo --force --path-regex '^scrap-empire/(index\.html|index\.js|index\.pck|index\.wasm|index\.png|index\.audio\.worklet\.js|index\.audio\.position\.worklet\.js)$' --invert-paths
-          if find scrap-empire -type f | grep -E '\.(gd|gdshader|tscn|uid|import)$|(^|/)(project\.godot|export_presets\.cfg)$|(^|/)tests/'; then
+          git filter-repo --force \
+            --path README.md \
+            --path .gitignore \
+            --path index.html \
+            --path .github/workflows/deploy-scrap-empire.yml \
+            --path .github/workflows/verify-live-pages.yml \
+            --path .github/workflows/scrub-public-source-history.yml \
+            --path scrap-empire/index.html \
+            --path scrap-empire/index.js \
+            --path scrap-empire/index.pck \
+            --path scrap-empire/index.wasm \
+            --path scrap-empire/index.png \
+            --path scrap-empire/index.audio.worklet.js \
+            --path scrap-empire/index.audio.position.worklet.js
+          test -s scrap-empire/index.html
+          test -s scrap-empire/index.js
+          test -s scrap-empire/index.pck
+          test -s scrap-empire/index.wasm
+          if find scrap-empire -type f | grep -E '\\.(gd|gdshader|tscn|uid|import)$|(^|/)(project\\.godot|export_presets\\.cfg)$|(^|/)tests/'; then
             echo "::error::Source files remain after history rewrite."
             exit 1
           fi
