@@ -54,6 +54,23 @@ jobs:
           test -s scrap-empire/index.html
           ls -lh scrap-empire/index*
 
+      - name: Browser interaction test and real screenshots
+        working-directory: scrap-empire
+        run: |
+          npm init -y
+          npm install --no-save playwright sharp
+          npx playwright install --with-deps chromium
+          node tests/web_smoke.cjs
+
+      - name: Upload real browser screenshots and test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wanwu-repair-shop-browser-evidence
+          path: scrap-empire/evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Remove Godot editor cache from public site
         run: git rm -r --cached scrap-empire/.godot || true
 
