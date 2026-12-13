@@ -54,8 +54,11 @@ jobs:
           test -s scrap-empire/index.html
           ls -lh scrap-empire/index*
 
+      - name: Remove Godot editor cache from public site
+        run: git rm -r --cached scrap-empire/.godot || true
+
       - name: Commit exported playable build
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "Build Wanwu Repair Shop playable web demo"
-          file_pattern: "scrap-empire/*"
+          file_pattern: "scrap-empire/index* scrap-empire/fonts/NotoSansCJKsc-Regular.otf"
