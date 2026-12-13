@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --editor --path scrap-empire --import
-          godot --headless --path scrap-empire --export-release "Web" scrap-empire/index.html
+          godot --headless --path scrap-empire --export-release "Web" "$GITHUB_WORKSPACE/scrap-empire/index.html"
           test -s scrap-empire/index.html
           ls -lh scrap-empire/index*
 
